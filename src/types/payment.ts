@@ -1,5 +1,13 @@
 export type TuitionStatus = "PAGO" | "PARCIAL" | "PENDENTE";
 
+export interface PaymentHistoryItem {
+  id: number | string;
+  amount: number;
+  method: string;
+  date: string;
+  time: string;
+}
+
 export interface TuitionResponse {
   id: number;
   studentId: number;
@@ -7,8 +15,11 @@ export interface TuitionResponse {
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;
+  month?: string;
+  year?: number;
   status: TuitionStatus;
   dueDate: string;
+  payments?: PaymentHistoryItem[];
 }
 
 export interface CreatePaymentRequest {

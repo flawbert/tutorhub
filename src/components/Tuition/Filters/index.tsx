@@ -9,12 +9,28 @@ import {
 } from "@/components/ui/select";
 import { Search } from "lucide-react";
 
-export default function Filters() {
+type FiltersProps = {
+  searchTerm: string;
+  setSearchTerm: (value: string) => void;
+  statusFilter: string;
+  setStatusFilter: (value: string) => void;
+  monthFilter: string;
+  setMonthFilter: (value: string) => void;
+};
+
+export default function Filters({
+  searchTerm,
+  setSearchTerm,
+  statusFilter,
+  setStatusFilter,
+  monthFilter,
+  setMonthFilter,
+}: FiltersProps) {
   return (
     <Card className="p-6 mb-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <Input
             type="text"
             placeholder="Buscar aluno..."
@@ -25,7 +41,7 @@ export default function Filters() {
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder="Filtrar por status" />
           </SelectTrigger>
           <SelectContent>
@@ -37,7 +53,7 @@ export default function Filters() {
         </Select>
 
         <Select value={monthFilter} onValueChange={setMonthFilter}>
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder="Filtrar por mês" />
           </SelectTrigger>
           <SelectContent>

@@ -9,16 +9,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/select";
-import { Button } from "../../ui/button";
+import { Label } from "../../ui/label";
+import { Textarea } from "../../ui/textarea";
 import EnrollmentSummary from "../EnrollmentSummary";
 import { InputForm } from "@/components/InputForm";
-import { Controller, useForm, Watch } from "react-hook-form";
-
+import { Controller, useForm } from "react-hook-form";
 import { createStudent } from "@/services/student-service";
-import { GradeLevel, GradeLevelLabels } from "@/enums/gradeLevel"; //
+import { GradeLevel, GradeLevelLabels } from "@/enums/gradeLevel";
 import { StudentRequest, studentSchema } from "@/app/schemas/studentSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { InputMask } from "@/components/InputMask";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -32,24 +31,31 @@ export default function EnrollmentForm() {
     formState: { errors, isSubmitting },
   } = useForm<StudentRequest>({
     resolver: zodResolver(studentSchema),
+    defaultValues: {
+      responsibleEmail: "",
+      notes: "",
+    },
   });
 
   const router = useRouter();
 
   async function handleCreate(data: StudentRequest) {
     try {
-      const sanitizedData = {
+      const sanitizedData: StudentRequest = {
         ...data,
         cpf: data.cpf.replace(/\D/g, ""),
         responsibleCpf: data.responsibleCpf.replace(/\D/g, ""),
-        responsiblePhone: data.responsiblePhone.replace(/\D/g, ""),
+        responsiblePhone: data.responsiblePhone,
       };
 
       await createStudent(sanitizedData);
-      toast.success("Aluno matriculado com sucesso!");
+      toast.success("Aluno cadastrado com sucesso!", {
+        description: "Agora você pode associá-lo a uma turma.",
+      });
       router.push("/alunos");
-    } catch (error) {
-      console.log(error);
+      router.refresh();
+    } catch {
+      toast.error("Erro ao cadastrar aluno.");
     }
   }
 
@@ -60,13 +66,13 @@ export default function EnrollmentForm() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <Card className="p-6">
-            <div className="mb-2">
+            <div className="mb-6">
               <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
                 <UserPlus className="w-5 h-5" />
                 Dados do Aluno
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div className="span-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
                   <InputForm
                     labelText="Nome Completo *"
                     required
@@ -76,7 +82,7 @@ export default function EnrollmentForm() {
                   />
                 </div>
 
-                <div className="span-2">
+                <div>
                   <Controller
                     name="cpf"
                     control={control}
@@ -84,7 +90,7 @@ export default function EnrollmentForm() {
                       <InputForm
                         labelText="CPF *"
                         mask="000.000.000-00"
-                        placeholder="Digite o CPF do aluno"
+                        placeholder="000.000.000-00"
                         value={field.value}
                         onChange={field.onChange}
                         error={errors.cpf?.message}
@@ -95,7 +101,7 @@ export default function EnrollmentForm() {
 
                 <div>
                   <InputForm
-                    labelText="Data de nascimento *"
+                    labelText="Data de Nascimento *"
                     required
                     type="date"
                     {...register("birthDate")}
@@ -103,15 +109,17 @@ export default function EnrollmentForm() {
                   />
                 </div>
 
-                <div>
-                  <label>Série*</label>
+                <div className="md:col-span-2 flex flex-col gap-2">
+                  <Label>Série *</Label>
                   <Select
                     onValueChange={(value) =>
-                      setValue("gradeLevel", value as GradeLevel)
+                      setValue("gradeLevel", value as GradeLevel, {
+                        shouldValidate: true,
+                      })
                     }
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o ano" />
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecione o ano escolar" />
                     </SelectTrigger>
                     <SelectContent>
                       {Object.values(GradeLevel).map((level) => (
@@ -122,7 +130,7 @@ export default function EnrollmentForm() {
                     </SelectContent>
                   </Select>
                   {errors.gradeLevel && (
-                    <p className="text-sm text-red-500 mt-1">
+                    <p className="text-sm text-red-500">
                       {errors.gradeLevel.message}
                     </p>
                   )}
@@ -130,14 +138,14 @@ export default function EnrollmentForm() {
               </div>
             </div>
 
-            <div className="border-t pt-4">
+            <div className="border-t pt-6">
               <h3 className="font-semibold text-lg mb-4">
                 Dados do Responsável
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:span-2">
+                <div className="md:col-span-2">
                   <InputForm
-                    labelText="Nome do Responsável"
+                    labelText="Nome do Responsável *"
                     required
                     placeholder="Digite o nome do responsável"
                     {...register("responsibleName")}
@@ -152,7 +160,7 @@ export default function EnrollmentForm() {
                     render={({ field }) => (
                       <InputForm
                         labelText="CPF do Responsável *"
-                        placeholder="Digite o CPF do responsável"
+                        placeholder="000.000.000-00"
                         mask="000.000.000-00"
                         value={field.value}
                         onChange={field.onChange}
@@ -169,7 +177,7 @@ export default function EnrollmentForm() {
                     render={({ field }) => (
                       <InputForm
                         labelText="Telefone *"
-                        placeholder="Digite o telefone"
+                        placeholder="(11) 98765-4321"
                         mask="(00) 00000-0000"
                         value={field.value}
                         onChange={field.onChange}
@@ -179,11 +187,21 @@ export default function EnrollmentForm() {
                   />
                 </div>
 
+                <div className="md:col-span-2">
+                  <InputForm
+                    labelText="E-mail"
+                    type="email"
+                    placeholder="email@exemplo.com"
+                    {...register("responsibleEmail")}
+                    error={errors.responsibleEmail?.message}
+                  />
+                </div>
+
                 <div>
                   <InputForm
-                    labelText="Rua"
+                    labelText="Rua *"
                     required
-                    placeholder="Rua Prefeito Luiz Gomes"
+                    placeholder="Rua das Flores"
                     {...register("address.street")}
                     error={errors.address?.street?.message}
                   />
@@ -191,29 +209,40 @@ export default function EnrollmentForm() {
 
                 <div>
                   <InputForm
-                    labelText="Número"
+                    labelText="Número *"
                     type="text"
                     required
-                    placeholder="150"
+                    placeholder="123"
                     {...register("address.number")}
                     error={errors.address?.number?.message}
                   />
                 </div>
 
-                <div>
+                <div className="md:col-span-2">
                   <InputForm
-                    labelText="Cidade"
+                    labelText="Cidade *"
                     required
-                    placeholder="Taipu"
+                    placeholder="São Paulo, SP"
                     {...register("address.city")}
                     error={errors.address?.city?.message}
+                  />
+                </div>
+
+                <div className="md:col-span-2 flex flex-col gap-2">
+                  <Label htmlFor="notes">Observações</Label>
+                  <Textarea
+                    id="notes"
+                    placeholder="Informações adicionais sobre o aluno (opcional)"
+                    rows={4}
+                    {...register("notes")}
                   />
                 </div>
               </div>
             </div>
           </Card>
         </div>
-        <EnrollmentSummary data={formData} />
+
+        <EnrollmentSummary data={formData} isSubmitting={isSubmitting} />
       </div>
     </form>
   );

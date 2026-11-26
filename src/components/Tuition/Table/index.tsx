@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +14,7 @@ import {
 import { TuitionResponse, TuitionStatus } from "@/types/payment";
 import { formatDueDate } from "@/utils/date";
 import { Calendar, CreditCard, Eye } from "lucide-react";
+import Link from "next/link";
 
 type TuitionTableProps = {
   tuitions: TuitionResponse[];
@@ -24,6 +27,18 @@ const formatCurrency = (value: number) => {
     style: "currency",
     currency: "BRL",
   }).format(value);
+};
+
+const getMonthYearLabel = (tuition: TuitionResponse) => {
+  if (tuition.month && tuition.year) {
+    return `${tuition.month} ${tuition.year}`;
+  }
+  const parsed = new Date(tuition.dueDate);
+  if (!isNaN(parsed.getTime())) {
+    const monthName = parsed.toLocaleDateString("pt-BR", { month: "long" });
+    return `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${parsed.getFullYear()}`;
+  }
+  return "-";
 };
 
 const getStatusBadge = (status: TuitionStatus) => {
@@ -55,9 +70,10 @@ export default function TuitionTable({
   setIsPaymentDialogOpen,
 }: TuitionTableProps) {
   function handlePay(tuition: TuitionResponse) {
-    setIsPaymentDialogOpen(true);
     setSelectedTuition(tuition);
+    setIsPaymentDialogOpen(true);
   }
+
   return (
     <Card className="p-6">
       <div className="border rounded-lg overflow-hidden">
@@ -65,6 +81,7 @@ export default function TuitionTable({
           <TableHeader>
             <TableRow>
               <TableHead>Nome do Aluno</TableHead>
+              <TableHead>Mês/Ano</TableHead>
               <TableHead>Valor Total</TableHead>
               <TableHead>Valor Pago</TableHead>
               <TableHead>Valor Restante</TableHead>
@@ -86,12 +103,15 @@ export default function TuitionTable({
             ) : (
               tuitions.map((tuition) => {
                 const remaining = tuition.totalAmount - tuition.paidAmount;
+                const isOverdue =
+                  new Date(tuition.dueDate) < new Date() && remaining > 0;
 
                 return (
                   <TableRow key={tuition.id} className="hover:bg-accent/50">
                     <TableCell className="font-medium">
                       {tuition.studentName}
                     </TableCell>
+                    <TableCell>{getMonthYearLabel(tuition)}</TableCell>
                     <TableCell className="font-medium">
                       {formatCurrency(tuition.totalAmount)}
                     </TableCell>
@@ -107,18 +127,21 @@ export default function TuitionTable({
                     </TableCell>
                     <TableCell>{getStatusBadge(tuition.status)}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 ml-4">
-                        <span>{formatDueDate(tuition.dueDate)}</span>
+                      <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-muted-foreground" />
+                        <span className={isOverdue ? "text-red-600" : ""}>
+                          {formatDueDate(tuition.dueDate)}
+                        </span>
                       </div>
                     </TableCell>
-
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="sm" className="gap-2">
-                          <Eye className="w-4 h-4" />
-                          Ver
-                        </Button>
+                        <Link href={`/mensalidades/${tuition.id}`}>
+                          <Button variant="outline" size="sm" className="gap-2">
+                            <Eye className="w-4 h-4" />
+                            Ver
+                          </Button>
+                        </Link>
                         {tuition.status !== "PAGO" && (
                           <Button
                             size="sm"

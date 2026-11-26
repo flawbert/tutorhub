@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,9 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPayment } from "@/services/payment-service";
 import { TuitionResponse } from "@/types/payment";
+import { toast } from "sonner";
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat("pt-BR", {
@@ -31,7 +34,7 @@ type PaymentDialogProps = {
   isPaymentDialogOpen: boolean;
   setIsPaymentDialogOpen: (value: boolean) => void;
   selectedTuition: TuitionResponse | null;
-  onPaymentSucess: () => void;
+  onPaymentSucess: (amountPaid?: number, method?: string) => void;
 };
 
 export default function PaymentDialog({
@@ -42,37 +45,63 @@ export default function PaymentDialog({
 }: PaymentDialogProps) {
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isPaymentDialogOpen && selectedTuition) {
+      const remaining = Math.max(
+        0,
+        selectedTuition.totalAmount - selectedTuition.paidAmount,
+      );
+      setPaymentAmount(remaining.toFixed(2));
+      setPaymentMethod("");
+    }
+  }, [isPaymentDialogOpen, selectedTuition]);
 
   const handleConfirmPayment = async () => {
     if (!selectedTuition) return;
 
-    const amount = Number(paymentAmount.replace(",", "."));
-
-    if (!amount || amount <= 0) {
-      alert("Informe um valor de pagamento válido.");
+    if (!paymentMethod) {
+      toast.error("Selecione um método de pagamento");
       return;
     }
 
-    if (!paymentMethod) {
-      alert("Escolha um método de pagamento.");
+    const amount = Number(paymentAmount.replace(",", "."));
+    if (isNaN(amount) || amount <= 0) {
+      toast.error("Insira um valor válido");
+      return;
+    }
+
+    const remaining = selectedTuition.totalAmount - selectedTuition.paidAmount;
+    if (amount > remaining + 0.001) {
+      toast.error("Valor excede o restante a pagar");
       return;
     }
 
     try {
+      setIsSubmitting(true);
       await createPayment(String(selectedTuition.id), {
         amount,
-        paymentMethod: paymentMethod,
+        paymentMethod,
       });
 
-      onPaymentSucess();
+      toast.success("Pagamento registrado com sucesso!", {
+        description: `${formatCurrency(amount)} via ${paymentMethod}`,
+      });
+
+      onPaymentSucess(amount, paymentMethod);
       setIsPaymentDialogOpen(false);
       setPaymentAmount("");
       setPaymentMethod("");
-    } catch (error) {
-      console.error(error);
-      alert("Falha ao registrar o pagamento. Tente novamente.");
+    } catch {
+      toast.error("Falha ao registrar o pagamento. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  const remaining =
+    (selectedTuition?.totalAmount || 0) - (selectedTuition?.paidAmount || 0);
 
   return (
     <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
@@ -102,10 +131,7 @@ export default function PaymentDialog({
             <div className="flex justify-between text-sm border-t border-border pt-2">
               <span className="text-muted-foreground">Restante:</span>
               <span className="font-semibold text-red-600">
-                {formatCurrency(
-                  (selectedTuition?.totalAmount || 0) -
-                    (selectedTuition?.paidAmount || 0),
-                )}
+                {formatCurrency(remaining)}
               </span>
             </div>
           </div>
@@ -113,7 +139,7 @@ export default function PaymentDialog({
           <div className="space-y-2">
             <Label htmlFor="amount">Valor do Pagamento</Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                 R$
               </span>
               <Input
@@ -131,7 +157,7 @@ export default function PaymentDialog({
           <div className="space-y-2">
             <Label htmlFor="method">Método de Pagamento</Label>
             <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-              <SelectTrigger id="method">
+              <SelectTrigger id="method" className="w-full">
                 <SelectValue placeholder="Selecione o método" />
               </SelectTrigger>
               <SelectContent>
@@ -158,7 +184,9 @@ export default function PaymentDialog({
           >
             Cancelar
           </Button>
-          <Button onClick={handleConfirmPayment}>Confirmar Pagamento</Button>
+          <Button onClick={handleConfirmPayment} disabled={isSubmitting}>
+            {isSubmitting ? "Confirmando..." : "Confirmar Pagamento"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

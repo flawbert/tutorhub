@@ -7,5 +7,8 @@ export interface AttendanceResponse {
   id: number;
   enrollmentId: number;
   studentName: string;
+  className?: string;
+  date?: string;
+  attendanceRate?: number;
   status: "PRESENT" | "ABSENT";
 }

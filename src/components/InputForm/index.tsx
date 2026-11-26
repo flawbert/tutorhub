@@ -13,7 +13,6 @@ type InputFormProps = {
 
 export function InputForm({
   labelText,
-  icon,
   error,
   value,
   mask,
@@ -29,19 +28,20 @@ export function InputForm({
       } as React.ChangeEvent<HTMLInputElement>);
     }
   };
+
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{labelText}</Label>
+      {labelText && <Label htmlFor={id}>{labelText}</Label>}
       {mask ? (
         <IMaskInput
           id={id}
           mask={mask}
-          value={value}
+          value={value ?? ""}
           onAccept={handleAccept}
-          {...props}
-          className={`flex h-9 w-full rounded-md border px-3 py-1 text-smbg-transparent
-          ${error ? "border-red-500 focus-visible:ring-red-500" : "border-input"}
-        `}
+          {...(props as Record<string, unknown>)}
+          className={`flex h-9 w-full rounded-md border bg-input-background px-3 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] ${
+            error ? "border-red-500 focus-visible:ring-red-500/30" : "border-border"
+          }`}
         />
       ) : (
         <Input id={id} value={value} onChange={onChange} {...props} />

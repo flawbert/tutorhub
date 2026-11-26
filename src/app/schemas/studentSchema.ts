@@ -29,8 +29,14 @@ export const studentSchema = z.object({
     .string()
     .regex(
       /^\(\d{2}\)\s\d{4,5}-\d{4}$/,
-      "Telefone inválido (ex: (84) 98765-4321)",
+      "Telefone inválido (ex: (11) 98765-4321)",
     ),
+
+  responsibleEmail: z
+    .union([z.string().email("E-mail inválido"), z.literal("")])
+    .optional(),
+
+  notes: z.string().optional(),
 
   address: z.object({
     street: z.string().min(3, "Rua obrigatória"),

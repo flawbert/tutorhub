@@ -8,6 +8,7 @@ type StudentAvatarInfoProps = {
   birthDate: string;
   createdAt: string;
   gradeLevel: GradeLevel;
+  className?: string;
 };
 
 export default function StudentAvatarInfo({
@@ -15,6 +16,7 @@ export default function StudentAvatarInfo({
   birthDate,
   createdAt,
   gradeLevel,
+  className,
 }: StudentAvatarInfoProps) {
   return (
     <Card className="p-6">
@@ -30,7 +32,7 @@ export default function StudentAvatarInfo({
 
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <Calendar className="w-5 h-5 text-muted-foreground mt-0.5" />
+          <Calendar className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
           <div>
             <p className="text-sm font-medium">Data de Matrícula</p>
             <p className="text-sm text-muted-foreground">{createdAt}</p>
@@ -38,11 +40,11 @@ export default function StudentAvatarInfo({
         </div>
 
         <div className="flex items-start gap-3">
-          <GraduationCap className="w-5 h-5 text-muted-foreground mt-0.5" />
+          <GraduationCap className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
           <div>
             <p className="text-sm font-medium">Turma</p>
             <p className="text-sm text-muted-foreground">
-              {GradeLevelLabels[gradeLevel]}
+              {className || GradeLevelLabels[gradeLevel]}
             </p>
           </div>
         </div>

@@ -27,6 +27,9 @@ import { StudentResponse } from "@/types/student";
 import { ClassroomResponse } from "@/types/classroom";
 import { getStudentsThatDontInThisClassroom } from "@/services/student-service";
 import { bulkRegistration } from "@/services/enrollment-service";
+import { calculateAge } from "@/utils/calculateAge";
+import { GradeLevelLabels } from "@/enums/gradeLevel";
+import { toast } from "sonner";
 
 type ClassroomDialogProps = {
   isOpen: boolean;
@@ -49,21 +52,13 @@ export default function ClassroomDialog({
 
   useEffect(() => {
     if (isOpen && selectedClass) {
-      loadAvailableStudents();
+      getStudentsThatDontInThisClassroom(selectedClass.id)
+        .then(setAvailableStudents)
+        .catch(() => setAvailableStudents([]));
       setSelectedStudents([]);
       setSearchTerm("");
     }
   }, [isOpen, selectedClass]);
-
-  async function loadAvailableStudents() {
-    if (!selectedClass) return;
-    try {
-      const data = await getStudentsThatDontInThisClassroom(selectedClass.id);
-      setAvailableStudents(data);
-    } catch (error) {
-      console.error(error);
-    }
-  }
 
   function handleToggleStudent(studentId: number) {
     setSelectedStudents((prev) =>
@@ -74,15 +69,31 @@ export default function ClassroomDialog({
   }
 
   async function handleConfirm() {
-    if (!selectedClass || selectedStudents.length === 0) return;
+    if (!selectedClass) return;
+    if (selectedStudents.length === 0) {
+      toast.error("Selecione pelo menos um aluno");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
-
       await bulkRegistration(selectedClass.id, selectedStudents);
+
+      const studentNames = availableStudents
+        .filter((s) => selectedStudents.includes(s.id))
+        .map((s) => s.name)
+        .join(", ");
+
+      toast.success("Alunos adicionados com sucesso!", {
+        description: `${studentNames} foi(ram) associado(s) à turma ${
+          selectedClass.name || selectedClass.code
+        }`,
+      });
+
       onOpenChange(false);
       router.refresh();
-    } catch (error) {
-      console.error("Erro ao matricular alunos:", error);
+    } catch {
+      toast.error("Erro ao matricular alunos na turma.");
     } finally {
       setIsSubmitting(false);
     }
@@ -99,7 +110,7 @@ export default function ClassroomDialog({
           <DialogTitle>Adicionar Aluno à Turma</DialogTitle>
           <DialogDescription>
             Selecione os alunos que deseja adicionar à turma{" "}
-            <strong>{selectedClass?.code}</strong>
+            <strong>{selectedClass?.name || selectedClass?.code}</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -118,10 +129,11 @@ export default function ClassroomDialog({
           <Table>
             <TableHeader className="sticky top-0 bg-background">
               <TableRow>
-                <TableHead className="" />
+                <TableHead className="w-[50px]" />
                 <TableHead>Nome do Aluno</TableHead>
+                <TableHead>Idade</TableHead>
                 <TableHead>Responsável</TableHead>
-                <TableHead>Série</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -131,21 +143,21 @@ export default function ClassroomDialog({
                   className="cursor-pointer"
                   onClick={() => handleToggleStudent(student.id)}
                 >
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Checkbox
-                      className="shadow-lg border border-foreground rounded-full"
                       checked={selectedStudents.includes(student.id)}
                       onCheckedChange={() => handleToggleStudent(student.id)}
                     />
                   </TableCell>
                   <TableCell className="font-medium">{student.name}</TableCell>
+                  <TableCell>{calculateAge(student.birthDate)} anos</TableCell>
                   <TableCell>{student.responsibleName}</TableCell>
                   <TableCell>
                     <Badge
                       variant="outline"
                       className="bg-green-50 text-green-700"
                     >
-                      {student.gradeLevel}
+                      {student.status || GradeLevelLabels[student.gradeLevel]}
                     </Badge>
                   </TableCell>
                 </TableRow>
@@ -154,7 +166,7 @@ export default function ClassroomDialog({
               {filteredStudents.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={4}
+                    colSpan={5}
                     className="text-center text-muted-foreground py-8"
                   >
                     Nenhum aluno disponível
@@ -177,10 +189,7 @@ export default function ClassroomDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button
-            onClick={handleConfirm}
-            disabled={selectedStudents.length === 0 || isSubmitting}
-          >
+          <Button onClick={handleConfirm} disabled={isSubmitting}>
             {isSubmitting ? "Adicionando..." : "Confirmar Adição"}
           </Button>
         </DialogFooter>

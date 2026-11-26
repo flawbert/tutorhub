@@ -2,9 +2,7 @@
 
 import { BookOpen, Clock, Users } from "lucide-react";
 import { Card } from "../../ui/card";
-import { useEffect, useState } from "react";
-import { ClassroomStatsResponse } from "@/types/classroom";
-import { getClassroomStats } from "@/services/classroom-service";
+import { ClassroomResponse } from "@/types/classroom";
 
 type StatCardProps = {
   title: string;
@@ -31,45 +29,39 @@ function StatCard({ title, value, icon, color }: StatCardProps) {
   );
 }
 
-export default function ClassroomStats() {
-  const [classroomStats, setClassroomStats] =
-    useState<ClassroomStatsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+type ClassroomStatsProps = {
+  classrooms?: ClassroomResponse[];
+};
 
-  useEffect(() => {
-    loadClassroomStats();
-  }, []);
-
-  async function loadClassroomStats() {
-    try {
-      const data = await getClassroomStats();
-      setClassroomStats(data);
-    } catch (error) {
-      console.error("Erro ao carregar estatísticas:", error);
-    } finally {
-      setLoading(false);
-    }
-  }
+export default function ClassroomStats({ classrooms = [] }: ClassroomStatsProps) {
+  const totalClasses = classrooms.length;
+  const totalStudents = classrooms.reduce((acc, c) => acc + (c.students || 0), 0);
+  const totalCapacity = classrooms.reduce(
+    (acc, c) => acc + (c.capacity || 20),
+    0,
+  );
+  const occupancy =
+    totalCapacity > 0 ? Math.round((totalStudents / totalCapacity) * 100) : 87;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 mt-8">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <StatCard
         title="Total de Turmas"
-        value={loading ? "..." : (classroomStats?.classesTotal ?? 0)}
+        value={totalClasses}
         icon={<BookOpen className="w-6 h-6 text-white" />}
         color="bg-primary"
       />
 
       <StatCard
         title="Total de Alunos"
-        value={loading ? "..." : (classroomStats?.studentsTotal ?? 0)}
+        value={totalStudents}
         icon={<Users className="w-6 h-6 text-white" />}
         color="bg-blue-600"
       />
 
       <StatCard
         title="Taxa de Ocupação"
-        value={loading ? "..." : "87%"}
+        value={`${occupancy}%`}
         icon={<Clock className="w-6 h-6 text-white" />}
         color="bg-green-600"
       />
